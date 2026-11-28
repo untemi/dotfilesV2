@@ -1,86 +1,193 @@
-#! /usr/bin/env bash
-sudo pacman --needed -S git
-git clone --bare https://github.com/andro404-MC/dotfilesV2 $HOME/.local/share/dotfiles
-function config {
-  git --git-dir=$HOME/.local/share/dotfiles --work-tree=$HOME $@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOTFILES_REPO="https://github.com/andro404-MC/dotfilesV2"
+DOTFILES_DIR="$HOME/.local/share/dotfiles"
+BACKUP_DIR="$HOME/.dotfiles-backup"
+RUMPOWERED_KEY="cc7a2968b28a04b3"
+
+PACKAGES=(
+  # Base & system
+  base base-devel git dash zsh uwsm flatpak fuse2 man-db pacman-contrib
+  realtime-privileges gamemode at wget aria2 unzip 7zip unrar ouch
+  networkmanager network-manager-applet nm-connection-editor
+  hostapd dnsmasq geoclue gnome-keyring udiskie libayatana-appindicator
+
+  # Wayland / Sway / Hyprland / Noctalia
+  sway swaybg swayidle sway-contrib autotiling
+  hyprland hypridle hyprlock hyprpaper
+  noctalia waybar rofi bemenu-wayland
+  wl-clipboard wl-clip-persist cliphist slurp
+  xorg-xwayland xorg-xrdb xorg-xev
+  xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-user-dirs
+  brightnessctl opentabletdriver
+
+  # Theming, GTK, Qt & fonts
+  nwg-look adw-gtk-theme papirus-icon-theme
+  qt6ct-kde breeze qt5-wayland
+  otf-font-awesome ttf-jetbrains-mono-nerd ttf-ubuntu-font-family
+  noto-fonts noto-fonts-cjk ttf-apple-emoji
+
+  # Terminals, shell & CLI tools
+  foot alacritty starship zoxide fzf ripgrep fd bat eza less
+  zsh-autosuggestions zsh-history-substring-search zsh-fast-syntax-highlighting
+  neovim vim yazi btop htop fastfetch cfonts mdcat wiki-tui mprocs-bin
+  trashy caligula dragon-drop perl-image-exiftool resvg imagemagick
+  hunspell-en_us glance-bin
+
+  # Dev toolchains
+  go nodejs npm pnpm luarocks tree-sitter-cli
+
+  # Audio & media
+  pipewire-alsa pipewire-jack pipewire-pulse alsa-utils pavucontrol
+  noise-suppression-for-voice espeak-ng
+  gst-plugins-{base,good,bad,ugly} gst-libav
+  mpd mpc mpd-mpris rmpc ncmpcpp
+  mpv mpv-mpris yt-dlp imv nsxiv tumbler ffmpegthumbnailer
+
+  # GUI apps
+  helium-browser-bin luciole-git nemo nemo-engrampa engrampa
+  keepassxc qbittorrent
+  zathura zathura-cb zathura-ps zathura-djvu zathura-pdf-poppler
+)
+
+step() { printf '\n\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$1"; }
+info() { printf '  \033[32m->\033[0m %s\n' "$1"; }
+warn() { printf '  \033[33m[!]\033[0m %s\n' "$1"; }
+
+config() {
+  git --git-dir="$DOTFILES_DIR" --work-tree="$HOME" "$@"
 }
 
-mkdir -p .dotfiles-backup
-config checkout
-if [ $? = 0 ]; then
-  echo "Checked out dotfiles from https://github.com/andro404-MC/dotfilesV2"
-else
-  echo "Moving existing dotfiles to ~/.dotfiles-backup"
-  config checkout 2>&1 | grep -E "\s+\." | awk '{print $1}' |
-  while read -r f; do
-    mkdir -p ".dotfiles-backup/$(dirname "$f")"
-    mv "$f" ".dotfiles-backup/$f"
-  done
-fi
+setup_dotfiles() {
+  step "Dotfiles"
+  sudo pacman --needed -S --noconfirm git
 
-# checkout dotfiles from repo
-config checkout
-config config status.showUntrackedFiles no
+  if [[ ! -d "$DOTFILES_DIR" ]]; then
+    info "Cloning $DOTFILES_REPO"
+    git clone --bare "$DOTFILES_REPO" "$DOTFILES_DIR"
+  else
+    info "Dotfiles repo already exists, skipping clone"
+  fi
 
-# PARU
+  if config checkout 2>/dev/null; then
+    info "Checked out dotfiles"
+  else
+    warn "Backing up conflicting files to $BACKUP_DIR"
+    mkdir -p "$BACKUP_DIR"
+    local conflicts
+    conflicts="$(config checkout 2>&1 | sed -n 's/^\t//p' || true)"
+    while IFS= read -r f; do
+      [[ -z "$f" ]] && continue
+      mkdir -p "$BACKUP_DIR/$(dirname "$f")"
+      mv "$HOME/$f" "$BACKUP_DIR/$f"
+    done <<< "$conflicts"
+    config checkout
+  fi
 
-echo "Adding rumpowered"
-echo '
-[rumpowered]
-Server = https://jc141x.github.io/rumpowered-packages/$arch ' | sudo tee -a /etc/pacman.conf
-sudo sed -i "/\[multilib\]/,/Include/"'s/^#//' /etc/pacman.conf
-sudo pacman-key --recv-keys cc7a2968b28a04b3
-sudo pacman-key --lsign-key cc7a2968b28a04b3
-sudo pacman -Syyu --noconfirm
+  config config status.showUntrackedFiles no
+}
 
-echo "Installing PARU"
-sudo pacman -S paru --noconfirm
+setup_pacman_and_paru() {
+  step "Pacman repos & paru"
+  if ! grep -q '^\[rumpowered\]' /etc/pacman.conf; then
+    info "Adding [rumpowered] repo"
+    printf '\n[rumpowered]\nServer = https://jc141x.github.io/rumpowered-packages/$arch\n' | sudo tee -a /etc/pacman.conf >/dev/null
+    sudo pacman-key --recv-keys "$RUMPOWERED_KEY"
+    sudo pacman-key --lsign-key "$RUMPOWERED_KEY"
+  else
+    info "[rumpowered] repo already configured"
+  fi
 
-# RUST
-paru -S rustup
-rustup install stable
-rustup default stable
+  info "Enabling [multilib] and updating system"
+  sudo sed -i "/\[multilib\]/,/Include/"'s/^#//' /etc/pacman.conf
+  sudo pacman -Syyu --noconfirm
 
-# PACKAGES
-echo "Installing Software"
-paru --needed -S --noconfirm autotiling base base-devel bemenu-wayland btop cfonts cliphist dunst engrampa eza fastfetch vivaldi vivaldi-ffmpeg-codecs foot fzf git go gtklock htop hyprlock imv keepassxc kvantum kvantum-qt5 less mpc mpd mpv ncmpcpp nemo neovim vim network-manager-applet networkmanager nm-connection-editor nodejs noto-fonts noto-fonts-cjk npm nsxiv nwg-look p7zip polkit-gnome qbittorrent qt5ct qt6ct ripgrep rofi-calc rofi-wayland starship sway swaybg swayidle swayosd thunderbird otf-font-awesome ttf-jetbrains-mono-nerd ttf-ubuntu-font-family udiskie unzip waybar waybar-module-pacman-updates-git wl-clip-persist wl-clipboard wlogout xdg-desktop-portal-wlr xdg-desktop-portal-gtk xdg-user-dirs xorg-xwayland yazi yt-dlp zathura zathura-cb zathura-ps zathura-djvu zathura-pdf-poppler zoxide zsh dash mdcat perl-image-exiftool pavucontrol ttf-apple-emoji xorg-xrdb tumbler ffmpegthumbnailer gamemode qt5-wayland flatpak nemo-engrampa wget fuse imagemagick sway-contrib slurp man-db bat at fd dragon-drop hunspell-en_US noise-suppression-for-voice pacman-contrib alsa-utils xorg-xev papirus-icon-theme ttf-ms-win10-auto gst-plugins-{base,good,bad,ugly} gst-libav zsh-autosuggestions zsh-history-substring-search zsh-fast-syntax-highlighting trashy hyprland hypridle hyprpaper luarocks wiki-tui rmpc mprocs-bin realtime-privileges espeak-ng caligula aria2 tree-sitter-cli pnpm libayatana-appindicator uwsm
+  info "Installing paru"
+  sudo pacman --needed -S --noconfirm paru
+}
 
-echo "Adding user to realtime groupe"
-sudo gpasswd -a $USER realtime
+setup_rust() {
+  step "Rust toolchain"
+  paru --needed -S --noconfirm rustup
+  rustup install stable
+  rustup default stable
+}
 
-echo "Setting up Yazi..."
-ya pkg install
+install_packages() {
+  step "Packages (${#PACKAGES[@]})"
+  paru --needed -S --noconfirm "${PACKAGES[@]}"
+}
 
-echo "Setting up swayosd..."
-sudo systemctl enable --now swayosd-libinput-backend.service
-sudo usermod -a -G video $USER
+setup_user_env() {
+  step "User environment"
+  info "Adding $USER to realtime group"
+  sudo gpasswd -a "$USER" realtime
 
-echo "Setting up zsh history..."
-mkdir -p $HOME/.local/share/zsh/
-touch $HOME/.local/share/zsh/history
+  info "Enabling gamemoded user service"
+  systemctl --user enable --now gamemoded.service
 
-echo "Setting up mpd..."
-mkdir -p .local/share/mpd/playlists
+  info "Installing Yazi plugins & flavors"
+  ya pkg install
 
-echo "Setting dash as default system shell..."
-sudo rm /usr/bin/sh
-sudo ln /usr/bin/dash /usr/bin/sh
+  info "Initializing zsh history & mpd playlists"
+  mkdir -p "$HOME/.local/share/zsh" "$HOME/.local/share/mpd/playlists"
+  touch "$HOME/.local/share/zsh/history"
 
-echo "Setting foot as xterm"
-sudo ln /usr/bin/foot /usr/bin/xterm
+  info "Refreshing font cache & XDG user dirs"
+  fc-cache -fr
+  xdg-user-dirs-update
 
-echo "Trashy as trash"
-sudo ln /usr/bin/trashy /usr/bin/trash
+  info "Disabling GTK middle-click paste"
+  gsettings set org.gnome.desktop.interface gtk-enable-primary-paste false
+}
 
-echo "Font cache..."
-fc-cache -fr
+setup_system_links() {
+  step "System symlinks"
+  info "Pointing /usr/bin/sh to dash (+ pacman hook)"
+  sudo ln -sfT dash /usr/bin/sh
+  sudo mkdir -p /etc/pacman.d/hooks
+  sudo tee /etc/pacman.d/hooks/bash-update.hook >/dev/null <<'EOF'
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = bash
 
-echo "user-dirs-update..."
-xdg-user-dirs-update
+[Action]
+Description = Re-pointing /bin/sh symlink to dash...
+When = PostTransaction
+Exec = /usr/bin/ln -sfT dash /usr/bin/sh
+Depends = dash
+EOF
 
-echo "disabling middle click paste..."
-gsettings set org.gnome.desktop.interface gtk-enable-primary-paste false
+  info "Linking foot -> xterm and trashy -> trash"
+  sudo ln -sf /usr/bin/foot /usr/bin/xterm
+  sudo ln -sf /usr/bin/trashy /usr/bin/trash
+}
 
-echo "setting up doas"
-paru -S doas doasedit-alternative doas-sudo-shim
-echo 'permit persist setenv {PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin} :wheel' | doas tee /etc/doas.conf >/dev/null
+setup_doas() {
+  step "doas"
+  info "Installing opendoas & doasedit-alternative"
+  paru --needed -S --noconfirm opendoas doasedit-alternative
+
+  info "Writing /etc/doas.conf"
+  echo 'permit persist setenv {PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin} :wheel' | sudo tee /etc/doas.conf >/dev/null
+
+  info "Replacing sudo with doas-sudo-shim"
+  paru --needed -S doas-sudo-shim
+}
+
+main() {
+  cd "$HOME"
+  setup_dotfiles
+  setup_pacman_and_paru
+  setup_rust
+  install_packages
+  setup_user_env
+  setup_system_links
+  setup_doas
+  step "Done"
+}
+
+main "$@"
