@@ -87,6 +87,7 @@ cmd=(
   /network:lan
   /bpp:16
   /gfx:RFX
+  /admin
   -themes
   -wallpaper
   -aero

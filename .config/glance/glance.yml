@@ -1,0 +1,128 @@
+server:
+  port: 6767
+  host: 127.0.0.1
+theme:
+  background-color: 235 18 12
+  primary-color: 220 88 72
+  positive-color: 105 72 61
+  negative-color: 348 88 72
+  contrast-multiplier: 1.1
+document:
+  head: |
+    <style>.widget-type-bookmarks img{opacity:1!important}</style>
+pages:
+  - name: Home
+    columns:
+      - size: small
+        widgets:
+          - type: clock
+            hour-format: 24h
+            timezones:
+              - timezone: Europe/Paris
+                label: CET
+              - timezone: America/Chicago
+                label: CT
+          - type: calendar
+          - type: weather
+            location: Casablanca, Morocco
+            units: metric
+      - size: full
+        widgets:
+          - type: search
+            search-engine: https://unduck.link/?q={QUERY}
+          - type: bookmarks
+            title: Bookmarks
+            groups:
+              - title: Dev & Tools
+                same-tab: true
+                links:
+                  - title: GitHub
+                    url: https://github.com/
+                    icon: https://cdn.simpleicons.org/github/ffffff
+                  - title: ChatGPT
+                    url: https://chatgpt.com/
+                    icon: https://www.google.com/s2/favicons?domain=chatgpt.com&sz=32
+                  - title: Excalidraw
+                    url: https://excalidraw.com/
+                    icon: https://cdn.simpleicons.org/excalidraw/ffffff
+                  - title: cobalt.tools
+                    url: https://cobalt.tools/
+                    icon: https://cdn.simpleicons.org/cobalt/ffffff
+                  - title: json_typegen
+                    url: https://typegen.vestera.as/
+                    icon: https://cdn.simpleicons.org/json/ffffff
+                  - title: Flathub
+                    url: https://flathub.org/
+                    icon: https://cdn.simpleicons.org/flathub/ffffff
+              - title: Media & Social
+                same-tab: true
+                links:
+                  - title: YouTube
+                    url: https://www.youtube.com/
+                    icon: https://cdn.simpleicons.org/youtube/ffffff
+                  - title: Twitch
+                    url: https://www.twitch.tv/
+                    icon: https://cdn.simpleicons.org/twitch/ffffff
+                  - title: Reddit
+                    url: https://reddit.com/
+                    icon: https://cdn.simpleicons.org/reddit/ffffff
+                  - title: X
+                    url: https://x.com/
+                    icon: https://cdn.simpleicons.org/x/ffffff
+                  - title: WhatsApp
+                    url: https://web.whatsapp.com/
+                    icon: https://cdn.simpleicons.org/whatsapp/ffffff
+                  - title: Anilist
+                    url: https://anilist.co/
+                    icon: https://cdn.simpleicons.org/anilist/ffffff
+                  - title: Nyaa
+                    url: https://nyaa.si/
+                    icon: https://www.google.com/s2/favicons?domain=nyaa.si&sz=32
+              - title: Gaming
+                same-tab: true
+                links:
+                  - title: WoWHead
+                    url: https://www.wowhead.com/wotlk
+                    icon: https://www.google.com/s2/favicons?domain=wowhead.com&sz=32
+                  - title: Phase 4 BIS
+                    url: https://www.wowhead.com/wotlk/guide/classes/warlock/affliction/dps-bis-gear-pve-phase-4
+                    icon: https://www.google.com/s2/favicons?domain=wowhead.com&sz=32
+                  - title: Warmane Wiki
+                    url: https://wotlk.cavernoftime.com/
+                    icon: https://www.google.com/s2/favicons?domain=cavernoftime.com&sz=32
+          - type: rss
+            title: Arch Linux News
+            limit: 10
+            collapse-after: 5
+            feeds:
+              - url: https://archlinux.org/feeds/news/
+          # - type: videos
+          #   title: YouTube
+          #   channels:
+          #     - UCL6eyRegOUQdBoUuMZSb_mQ
+          #     - UCQeRaTukNYft1_6AZPACnog
+          #     - UCsBjURrPoezykLs9EqgamOA
+          #     - UC7dF9qfBMXrSlaaFFDvV_Yg
+          #   limit: 9
+          #   collapse-after-rows: 2
+      - size: small
+        widgets:
+          - type: rss
+            title: Anime Releases
+            cache: 5m
+            style: vertical-list
+            limit: 15
+            collapse-after: 5
+            feeds:
+              - url: http://127.0.0.1:6789/?url=https%3A%2F%2Fnyaa.si%2F%3Fpage%3Drss%26q%3D%255BSubsPlease%255D%2BKusuriya%2Bno%2BHitorigoto%2B%25281080p%2529%26c%3D0_0%26f%3D0%26m
+                title: Kusuriya no Hitorigoto
+              - url: http://127.0.0.1:6789/?url=https%3A%2F%2Fnyaa.si%2F%3Fpage%3Drss%26q%3D%255BToonsHub%255D%2BEven%2Bthe%2BStudent%2BCouncil%2BHas%2BIts%2BHoles%2BUNCENSORED%2B1080p%2BEnglish-Sub%26c%3D0_0%26f%3D0%26m
+                title: "[ToonsHub] Even the Student Council Has Its Holes UNCENSORED 1080p English-Sub"
+              - url: http://127.0.0.1:6789/?url=https%3A%2F%2Fnyaa.si%2F%3Fpage%3Drss%26q%3D%255BSubsPlease%255D%2BBlack%2BClover%2B-%2B%25281080p%2529%26c%3D0_0%26f%3D0%26m
+                title: "[SubsPlease] Black Clover - (1080p)"
+          - type: releases
+            title: Recent Releases
+            repositories:
+              - hyprwm/Hyprland
+              - swaywm/sway
+              - imputnet/helium

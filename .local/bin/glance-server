@@ -1,0 +1,19 @@
+#!/bin/sh
+DIR=/home/untemi/.config/glance
+
+nyaa-proxy &
+P=$!
+
+glance --config "$DIR/glance.yml" &
+G=$!
+
+# Warm Glance cache by periodically curling the page API endpoint
+(sleep 1m && while true; do
+  curl -s -o /dev/null http://127.0.0.1:6767/api/pages/home/content/
+  sleep 5m
+done) &
+C=$!
+
+trap 'kill $P $G $C 2>/dev/null' EXIT INT TERM
+
+wait $G

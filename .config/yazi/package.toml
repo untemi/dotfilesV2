@@ -1,12 +1,12 @@
 [[plugin.deps]]
 use = "yazi-rs/plugins:full-border"
-rev = "c0529fc"
+rev = "1ef5fe0"
 hash = "17ebde15c4349f90aedbc45984b98db2"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:mime-ext"
-rev = "c0529fc"
-hash = "7d3b7f99e600fd7e77ebc5eb8423a897"
+rev = "1ef5fe0"
+hash = "b9b3ba0d1e0067fa0b729db184b85fdd"
 
 [[plugin.deps]]
 use = "boydaihungst/mediainfo"
@@ -15,7 +15,7 @@ hash = "88ff9c34996a06d1e49eedfe50fd33b3"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:git"
-rev = "c0529fc"
+rev = "1ef5fe0"
 hash = "347cc6b190eb0c2fd60513cc7ae37412"
 
 [[plugin.deps]]
